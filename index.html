@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>萬隆車業POS</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#111;
+color:white;
+}
+
+button{
+padding:8px;
+margin:5px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>萬隆車業收银系统</h2>
+
+<div id="login">
+
+<input id="u" placeholder="账号">
+<input id="p" placeholder="密码">
+
+<button onclick="login()">登录</button>
+
+</div>
+
+<div id="pos" style="display:none">
+
+<h3>商品</h3>
+
+<div id="products"></div>
+
+<h3>购物车</h3>
+
+<div id="cart"></div>
+
+<input id="member" placeholder="会员名字">
+
+<button onclick="checkout()">结账</button>
+
+<h2 id="total">RM0</h2>
+
+</div>
+
+<script>
+
+let cart=[]
+let total=0
+
+function login(){
+
+fetch("/login",{
+
+method:"POST",
+headers:{'Content-Type':'application/json'},
+
+body:JSON.stringify({
+username:u.value,
+password:p.value
+})
+
+}).then(r=>r.json()).then(d=>{
+
+if(d.ok){
+
+login.style.display="none"
+pos.style.display="block"
+
+loadProducts()
+
+}else{
+
+alert("登录失败")
+
+}
+
+})
+
+}
+
+function loadProducts(){
+
+fetch("/products").then(r=>r.json()).then(data=>{
+
+let html=""
+
+data.forEach(p=>{
+
+html+=`
+<div>
+${p.name} RM${p.price}
+<button onclick='add("${p.name}",${p.price})'>添加</button>
+</div>
+`
+
+})
+
+products.innerHTML=html
+
+})
+
+}
+
+function add(name,price){
+
+cart.push({name,price})
+
+total+=price
+
+render()
+
+}
+
+function render(){
+
+cart.innerHTML=""
+
+cart.forEach(c=>{
+
+cart.innerHTML+=c.name+" RM"+c.price+"<br>"
+
+})
+
+totalText.innerText="RM"+total
+
+}
+
+function checkout(){
+
+fetch("/checkout",{
+
+method:"POST",
+headers:{'Content-Type':'application/json'},
+
+body:JSON.stringify({
+member:member.value,
+total:total,
+cart:cart
+})
+
+}).then(()=>{
+
+alert("订单完成")
+
+cart=[]
+total=0
+
+render()
+
+})
+
+}
+
+</script>
+
+</body>
+
+</html>
